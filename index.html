@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>اختبار الإنجليزية - الفصل الأول</title>
+  <style>
+    :root{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+    body{background:#f0f8ff;display:flex;justify-content:center;padding:20px}
+    .card{width:100%;max-width:720px;background:white;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,0.06);padding:20px}
+    h1{margin:0 0 10px 0;text-align:center;color:#0b74de}
+    .question{margin:15px 0;padding:15px;border-radius:10px;background:#fbfdff;border:1px solid #eef6ff}
+    .prompt{font-size:20px;font-weight:700}
+    .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+    .choice{padding:10px;border-radius:8px;border:1px solid #e6eefc;background:white;cursor:pointer;text-align:center}
+    .choice.correct{background:#e6f9e9;border-color:#60c36a}
+    .choice.wrong{background:#ffefef;border-color:#f06b6b}
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:15px;gap:8px}
+    button{padding:10px 14px;border-radius:8px;border:0;cursor:pointer;font-weight:600}
+    button.primary{background:#0b74de;color:white}
+    button.ghost{background:#eef5ff;color:#0b74de}
+    .hidden{display:none}
+    .score-board{text-align:center;margin-top:15px;font-weight:700;color:#333}
+    img{width:80px;height:80px;object-fit:contain;margin-top:10px;border-radius:8px;}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>اختبار الإنجليزية - الفصل الأول</h1>
+    <div id="quizArea">
+      <div class="question">
+        <div class="prompt" id="prompt">—</div>
+        <img id="imgPrompt" src="" alt="" class="hidden">
+        <div class="choices" id="choices"></div>
+      </div>
+      <div class="footer">
+        <div class="score-board">السؤال <span id="qNum">0</span> من <span id="qTotal">0</span> — النتيجة: <span id="score">0</span></div>
+        <div>
+          <button id="nextBtn" class="primary" disabled>التالي</button>
+          <button id="restartBtn" class="ghost">إعادة</button>
+        </div>
+      </div>
+      <div id="final" class="hidden">
+        <h3>النتيجة النهائية</h3>
+        <p id="finalText"></p>
+      </div>
+    </div>
+  </div>
+  <script>
+    const questions = [
+      {prompt: "What’s his job?", answer: "He is a teacher.", img: "https://i.ibb.co/6RbR8hb/teacher.png"},
+      {prompt: "What’s her job?", answer: "She is a nurse.", img: "https://i.ibb.co/m6q6kDn/nurse.png"},
+      {prompt: "Where does a doctor work?", answer: "He works in a hospital.", img: "https://i.ibb.co/kK4J49G/doctor.png"},
+      {prompt: "Where does a teacher work?", answer: "She works in a school.", img: "https://i.ibb.co/6RbR8hb/teacher.png"},
+      {prompt: "Who works on a farm?", answer: "A farmer.", img: "https://i.ibb.co/HgJr6zN/farmer.png"},
+      {prompt: "Who drives a car?", answer: "A driver.", img: "https://i.ibb.co/Jqh9L1J/driver.png"},
+      {prompt: "Who helps sick people?", answer: "A doctor or a nurse.", img: "https://i.ibb.co/kK4J49G/doctor.png"},
+      {prompt: "Who is Ali?", answer: "He is a pupil.", img: "https://i.ibb.co/cx9V1X9/pupil.png"},
+      {prompt: "Who is Sara?", answer: "She is a doctor.", img: "https://i.ibb.co/kK4J49G/doctor.png"},
+      {prompt: "Who are they?", answer: "They are teachers.", img: "https://i.ibb.co/6RbR8hb/teacher.png"},
+      {prompt: "Who are we?", answer: "We are pupils.", img: "https://i.ibb.co/cx9V1X9/pupil.png"},
+      {prompt: "What is it?", answer: "It is a pen.", img: "https://i.ibb.co/4dD7LZx/pen.png"},
+      {prompt: "___ is a nurse. (Ali)", answer: "He"},
+      {prompt: "___ are my friends. (Sami and Lila)", answer: "They"},
+      {prompt: "___ am from Algeria. (Me)", answer: "I"},
+      {prompt: "___ is my teacher. (Mrs. Sara)", answer: "She"},
+      {prompt: "___ is red. (The apple)", answer: "It"},
+      // أسئلة إضافية من الفصل الأول
+      {prompt: "What’s your name?", answer: "My name is ..."},
+      {prompt: "How are you?", answer: "I’m fine, thank you."},
+      {prompt: "What day is it today?", answer: "It’s Monday."},
+      {prompt: "Count: 1, 2, 3... What is 2 in English?", answer: "Two"}
+    ];
+
+    let current = 0;
+    let score = 0;
+    const qNumEl = document.getElementById('qNum');
+    const qTotalEl = document.getElementById('qTotal');
+    const scoreEl = document.getElementById('score');
+    const promptEl = document.getElementById('prompt');
+    const imgPrompt = document.getElementById('imgPrompt');
+    const choicesEl = document.getElementById('choices');
+    const nextBtn = document.getElementById('nextBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const final = document.getElementById('final');
+    const finalText = document.getElementById('finalText');
+
+    function renderQuestion(){
+      qNumEl.textContent = current+1;
+      qTotalEl.textContent = questions.length;
+      nextBtn.disabled = true;
+      choicesEl.innerHTML = '';
+      const q = questions[current];
+      promptEl.textContent = q.prompt;
+      if(q.img){ imgPrompt.src=q.img; imgPrompt.classList.remove('hidden'); } else { imgPrompt.classList.add('hidden'); }
+      // خيارات الاختيار (صحيحة + 3 خيارات عشوائية)
+      const opts = new Set([q.answer]);
+      while(opts.size<4){
+        const randQ = questions[Math.floor(Math.random()*questions.length)];
+        opts.add(randQ.answer);
+      }
+      const shuffled = Array.from(opts).sort(()=>Math.random()-0.5);
+      shuffled.forEach(opt=>{
+        const d = document.createElement('div'); d.className='choice'; d.textContent=opt;
+        d.onclick = ()=>selectChoice(d,opt,q.answer);
+        choicesEl.appendChild(d);
+      });
+    }
+
+    function selectChoice(el,chosen,correct){
+      Array.from(choicesEl.children).forEach(c=>c.style.pointerEvents='none');
+      if(chosen===correct){ el.classList.add('correct'); score++; scoreEl.textContent=score; }
+      else{ el.classList.add('wrong'); Array.from(choicesEl.children).forEach(c=>{if(c.textContent===correct)c.classList.add('correct');}); }
+      nextBtn.disabled=false;
+    }
+
+    nextBtn.addEventListener('click',()=>{
+      current++;
+      if(current>=questions.length){ finish(); }
+      else{ renderQuestion(); }
+    });
+
+    restartBtn.addEventListener('click',()=>{ current=0; score=0; scoreEl.textContent=score; final.classList.add('hidden'); renderQuestion(); });
+
+    function finish(){
+      final.classList.remove('hidden');
+      finalText.textContent=`أحرزت ${score} من ${questions.length} نقاط.`;
+    }
+
+    renderQuestion();
+  </script>
+</body>
+</html>
